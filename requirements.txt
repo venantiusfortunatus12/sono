@@ -1,9 +1,0 @@
-numpy<2
-scipy
-Pillow>=10.1
-PySide6
-imageio-ffmpeg
-pretty-midi
-praat-parselmouth
-basic-pitch
-pyinstaller
