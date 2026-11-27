@@ -1,0 +1,43 @@
+name: Build desktop beta
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            arch: windows-x64
+          - os: macos-15
+            arch: macos-arm64
+          - os: macos-15-intel
+            arch: macos-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m PyInstaller --noconfirm --windowed --name SONO --collect-all basic_pitch --collect-all imageio_ffmpeg --collect-all pretty_midi --collect-all parselmouth --collect-all onnxruntime --collect-all coremltools main.py
+      - name: Zip Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/SONO -DestinationPath SONO-${{ matrix.arch }}.zip
+      - name: Zip macOS
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent dist/SONO.app SONO-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SONO-${{ matrix.arch }}
+          path: SONO-${{ matrix.arch }}.zip
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: SONO-${{ matrix.arch }}.zip
+          prerelease: true
